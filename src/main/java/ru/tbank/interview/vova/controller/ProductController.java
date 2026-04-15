@@ -7,9 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ru.tbank.interview.vova.dto.CreateProductRequest;
-import ru.tbank.interview.vova.dto.ProductResponse;
-import ru.tbank.interview.vova.dto.UpdateProductRequest;
+import ru.tbank.interview.vova.dto.*;
 import ru.tbank.interview.vova.service.ProductService;
 
 @RestController
@@ -47,5 +45,24 @@ public class ProductController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         productService.delete(id);
         return ResponseEntity.noContent().build();
+    }
+
+
+    @PostMapping("/{id}/restock")
+    public ResponseEntity<ProductResponse> restock(
+            @PathVariable Long id,
+            @Valid @RequestBody RestockRequest request
+    ) {
+        ProductResponse response = productService.restock(id, request);
+        return ResponseEntity.ok().body(response);
+    }
+
+    @PostMapping("/{id}/sell")
+    public ResponseEntity<ProductResponse> sell(
+            @PathVariable Long id,
+            @Valid @RequestBody SellRequest request
+    ) {
+        ProductResponse response = productService.sell(id, request);
+        return ResponseEntity.ok().body(response);
     }
 }

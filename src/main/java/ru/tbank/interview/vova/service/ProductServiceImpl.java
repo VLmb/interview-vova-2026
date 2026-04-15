@@ -5,9 +5,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ru.tbank.interview.vova.dto.CreateProductRequest;
-import ru.tbank.interview.vova.dto.ProductResponse;
-import ru.tbank.interview.vova.dto.UpdateProductRequest;
+import ru.tbank.interview.vova.dto.*;
+import ru.tbank.interview.vova.exception.IncorrectSellQuantityException;
 import ru.tbank.interview.vova.exception.ResourceNotFoundException;
 import ru.tbank.interview.vova.mapper.ProductMapper;
 import ru.tbank.interview.vova.model.Product;
@@ -69,5 +68,35 @@ public class ProductServiceImpl implements ProductService {
             throw new ResourceNotFoundException("Product not found: " + id);
         }
         productRepository.deleteById(id);
+    }
+
+
+    @Override
+    @Transactional
+    public ProductResponse restock(Long id, RestockRequest request) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + id));
+
+        Integer productQuantity = product.getQuantity();
+        product.setQuantity(productQuantity + request.amount());
+
+        Product saved = productRepository.save(product);
+        return productMapper.toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public ProductResponse sell(Long id, SellRequest request) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + id));
+        Integer productQuantity = product.getQuantity();
+
+        if (productQuantity < request.amount()) {
+            throw new IncorrectSellQuantityException("Product quantity: %s less than sell quantity: %s.".formatted(productQuantity, request.amount()));
+        }
+
+        product.setQuantity(productQuantity - request.amount());
+        Product saved = productRepository.save(product);
+        return productMapper.toResponse(saved);
     }
 }
