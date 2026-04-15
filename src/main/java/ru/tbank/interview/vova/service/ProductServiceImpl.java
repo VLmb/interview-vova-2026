@@ -2,6 +2,7 @@ package ru.tbank.interview.vova.service;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,8 +10,14 @@ import ru.tbank.interview.vova.dto.*;
 import ru.tbank.interview.vova.exception.IncorrectSellQuantityException;
 import ru.tbank.interview.vova.exception.ResourceNotFoundException;
 import ru.tbank.interview.vova.mapper.ProductMapper;
+import ru.tbank.interview.vova.mapper.StockOperationMapper;
+import ru.tbank.interview.vova.model.OperationType;
 import ru.tbank.interview.vova.model.Product;
+import ru.tbank.interview.vova.model.StockOperation;
 import ru.tbank.interview.vova.repository.ProductRepository;
+import ru.tbank.interview.vova.repository.StockOperationRepository;
+
+import java.time.OffsetDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -18,7 +25,9 @@ import ru.tbank.interview.vova.repository.ProductRepository;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
+    private final StockOperationRepository operationRepository;
     private final ProductMapper productMapper;
+    private final StockOperationMapper operationMapper;
 
     @Override
     @Transactional
@@ -70,18 +79,31 @@ public class ProductServiceImpl implements ProductService {
         productRepository.deleteById(id);
     }
 
-
     @Override
     @Transactional
     public ProductResponse restock(Long id, RestockRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + id));
 
-        Integer productQuantity = product.getQuantity();
-        product.setQuantity(productQuantity + request.amount());
+        Integer diffQuantity = request.amount();
+        Integer quantityBefore = product.getQuantity();
+        Integer quantityAfter = quantityBefore + diffQuantity;
 
-        Product saved = productRepository.save(product);
-        return productMapper.toResponse(saved);
+        StockOperation newOperation = StockOperation.builder()
+                .product(product)
+                .quantityBefore(quantityBefore)
+                .quantityAfter(quantityAfter)
+                .amount(diffQuantity)
+                .createdAt(OffsetDateTime.now())
+                .operationType(OperationType.RESTOCK)
+                .build();
+
+        product.setQuantity(quantityAfter);
+        Product savedProduct = productRepository.save(product);
+
+        operationRepository.save(newOperation);
+
+        return productMapper.toResponse(savedProduct);
     }
 
     @Override
@@ -89,14 +111,44 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse sell(Long id, SellRequest request) {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found: " + id));
-        Integer productQuantity = product.getQuantity();
 
-        if (productQuantity < request.amount()) {
-            throw new IncorrectSellQuantityException("Product quantity: %s less than sell quantity: %s.".formatted(productQuantity, request.amount()));
+        Integer diffQuantity = request.amount();
+        Integer quantityBefore = product.getQuantity();
+        Integer quantityAfter = quantityBefore - diffQuantity;
+        product.setQuantity(quantityAfter);
+
+        if (quantityAfter < 0) {
+            throw new IncorrectSellQuantityException("Product quantity: %s less than sell quantity: %s.".formatted(quantityBefore, request.amount()));
         }
 
-        product.setQuantity(productQuantity - request.amount());
-        Product saved = productRepository.save(product);
-        return productMapper.toResponse(saved);
+        StockOperation newOperation = StockOperation.builder()
+                .product(product)
+                .quantityBefore(quantityBefore)
+                .quantityAfter(quantityAfter)
+                .amount(diffQuantity)
+                .createdAt(OffsetDateTime.now())
+                .operationType(OperationType.SELL)
+                .build();
+
+        product.setQuantity(quantityAfter);
+        Product savedProduct = productRepository.save(product);
+
+        operationRepository.save(newOperation);
+
+        return productMapper.toResponse(savedProduct);
     }
+
+    @Override
+    @Transactional
+    public Page<OperationResponse> history(Long productId, int size, int page) {
+        if (!productRepository.existsById(productId)) {
+            throw new ResourceNotFoundException("Product with id: " + productId + " doesnt exist");
+        }
+
+        Pageable pageable = PageRequest.of(page, size);
+
+        return operationRepository.findByProductIdOrderByCreatedAtDesc(productId, pageable)
+                .map(operationMapper::toResponse);
+    }
+
 }

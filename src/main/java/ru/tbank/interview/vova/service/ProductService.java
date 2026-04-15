@@ -13,4 +13,5 @@ public interface ProductService {
     void delete(Long id);
     ProductResponse restock(Long id, RestockRequest request);
     ProductResponse sell(Long id, SellRequest request);
+    Page<OperationResponse> history(Long productId, int size, int page);
 }

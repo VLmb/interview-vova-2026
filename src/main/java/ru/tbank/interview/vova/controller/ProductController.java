@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.*;
 import ru.tbank.interview.vova.dto.*;
 import ru.tbank.interview.vova.service.ProductService;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/products")
 @RequiredArgsConstructor
@@ -47,7 +49,6 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 
-
     @PostMapping("/{id}/restock")
     public ResponseEntity<ProductResponse> restock(
             @PathVariable Long id,
@@ -63,6 +64,16 @@ public class ProductController {
             @Valid @RequestBody SellRequest request
     ) {
         ProductResponse response = productService.sell(id, request);
+        return ResponseEntity.ok().body(response);
+    }
+
+    @GetMapping("/{id}/history")
+    public ResponseEntity<Page<OperationResponse>> history(
+            @PathVariable Long id,
+            @RequestParam int page,
+            @RequestParam int size
+    ) {
+        Page<OperationResponse> response = productService.history(id, size, page);
         return ResponseEntity.ok().body(response);
     }
 }
