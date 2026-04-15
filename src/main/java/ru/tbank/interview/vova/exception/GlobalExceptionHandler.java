@@ -5,6 +5,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import ru.tbank.interview.vova.exception.dto.ErrorResponse;
+import ru.tbank.interview.vova.exception.dto.InsufficientStockErrorResponse;
 
 import java.time.LocalDateTime;
 
@@ -45,4 +47,25 @@ public class GlobalExceptionHandler {
                 .build();
         return ResponseEntity.badRequest().body(error);
     }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<InsufficientStockErrorResponse> handleInsufficientStock(InsufficientStockException ex) {
+        InsufficientStockErrorResponse error = new InsufficientStockErrorResponse(
+                ex.getMessage(),
+                ex.getItems()
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+
+    }
+
+    @ExceptionHandler(DuplicateProductInOrderException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateProductInOrder(DuplicateProductInOrderException ex) {
+        ErrorResponse error = ErrorResponse.builder()
+                .status(HttpStatus.BAD_REQUEST.value())
+                .message(ex.getMessage())
+                .timestamp(LocalDateTime.now())
+                .build();
+        return ResponseEntity.badRequest().body(error);
+    }
+
 }

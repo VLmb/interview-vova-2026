@@ -1,4 +1,4 @@
-package ru.tbank.interview.vova.exception;
+package ru.tbank.interview.vova.exception.dto;
 
 import java.time.LocalDateTime;
 
