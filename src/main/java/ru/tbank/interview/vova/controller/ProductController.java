@@ -68,12 +68,12 @@ public class ProductController {
     }
 
     @GetMapping("/{id}/history")
-    public ResponseEntity<Page<OperationResponse>> history(
+    public ResponseEntity<List<OperationResponse>> history(
             @PathVariable Long id,
             @RequestParam int page,
             @RequestParam int size
     ) {
-        Page<OperationResponse> response = productService.history(id, size, page);
+        List<OperationResponse> response = productService.history(id, size, page);
         return ResponseEntity.ok().body(response);
     }
 }

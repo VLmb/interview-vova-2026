@@ -18,6 +18,7 @@ import ru.tbank.interview.vova.repository.ProductRepository;
 import ru.tbank.interview.vova.repository.StockOperationRepository;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -140,15 +141,17 @@ public class ProductServiceImpl implements ProductService {
 
     @Override
     @Transactional
-    public Page<OperationResponse> history(Long productId, int size, int page) {
+    public List<OperationResponse> history(Long productId, int size, int page) {
         if (!productRepository.existsById(productId)) {
             throw new ResourceNotFoundException("Product with id: " + productId + " doesnt exist");
         }
 
         Pageable pageable = PageRequest.of(page, size);
 
-        return operationRepository.findByProductIdOrderByCreatedAtDesc(productId, pageable)
+        Page<OperationResponse> result = operationRepository.findByProductIdOrderByCreatedAtDesc(productId, pageable)
                 .map(operationMapper::toResponse);
+
+        return result.getContent();
     }
 
 }

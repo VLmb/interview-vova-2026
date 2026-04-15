@@ -24,6 +24,7 @@ public class StockOperation {
     @JoinColumn(name = "product_id", nullable = false)
     private Product product;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "operation", nullable = false)
     private OperationType operationType;
 
